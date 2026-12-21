@@ -9,7 +9,7 @@ URL = os.environ.get("URL", "http://127.0.0.1:8888")
 N   = int(os.environ.get("N", "4"))
 CTX = int(os.environ.get("CTX", "1000000"))
 DEC = int(os.environ.get("DEC", "256"))
-SEED = 20261221
+SEED = int(os.environ.get("SEED", "20261221"))
 
 def first_model():
     try:
