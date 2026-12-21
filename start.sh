@@ -241,6 +241,13 @@ done
 [[ -z "$PREFILL_OLDEST_PCT" || "$PREFILL_OLDEST_PCT" =~ ^(0|[1-9][0-9]?|100)$ ]] || die "PREFILL_OLDEST_PCT must be a whole percentage from 0 to 100"
 [[ -z "$LOOKUP_MAX_ROWS" || "$LOOKUP_MAX_ROWS" =~ ^([2-9]|1[0-6])$ ]] || die "LOOKUP_MAX_ROWS must be an integer from 2 to 16, not $LOOKUP_MAX_ROWS"
 check_runtime_memory_knobs
+if [[ -n "${GLP_FILE:-}" ]] && (( ! DRY )); then
+  [[ -s "$GLP_FILE" ]] || die "GLP_FILE missing or empty here: $GLP_FILE"
+  worker 1 "test -s '$GLP_FILE'" || die "GLP_FILE missing or empty on $(worker_host 1): $GLP_FILE"
+fi
+if [[ -n "${GLP_CAPTURE_DIR:-}" ]] && (( ! DRY )); then
+  mkdir -p "$GLP_CAPTURE_DIR"
+fi
 for v in THINKING_BUDGET_LOW THINKING_BUDGET_MEDIUM; do
   [[ "${!v}" =~ ^(0|[1-9][0-9]{0,9})$ ]] && (( ${!v} <= 4294967295 )) || die "$v must be an integer from 0 to 4294967295, not ${!v}"
 done
@@ -654,6 +661,8 @@ fi
 start_vision
 vision_unlock
 
+GLP_VOL_R1=""
+[[ -z "${GLP_FILE:-}" ]] || GLP_VOL_R1="-v $(printf '%q' "$GLP_FILE"):/glp/control.gguf:ro"
 ATTIC_VOL_R1=""
 ATTIC_ENV_R1=()
 if (( ATTIC_ACTIVE[1] == 1 )); then
@@ -677,6 +686,7 @@ remote="mkdir -p $WORKER_PREPARED_DIR $WORKER_SESSIONS_DIR $WORKER_RUNTIME_CACHE
     -v $WORKER_PREPARED_DIR:/prepared \
     -v $WORKER_SESSIONS_DIR:/sessions \
     -v $WORKER_RUNTIME_CACHE_DIR:/cache \
+    ${GLP_VOL_R1} \
     ${ATTIC_VOL_R1} \
     $(envs "${ENGINE_ENV[@]}" "${ATTIC_ENV_R1[@]}" "TF_TP_RANK=1" "TF_TP_ROCE_HCA=${NODE_HCAS[1]}") \
     $(rank_nccl_env 1) \
@@ -697,6 +707,8 @@ here=(docker run -d --name "$CONTAINER_NAME" $RUN_ARGS $SECCOMP_ARG_LOCAL
       -v "$PREPARED_DIR:/prepared"
       -v "$SESSIONS_DIR:/sessions"
       -v "$RUNTIME_CACHE_DIR:/cache")
+if [[ -n "${GLP_FILE:-}" ]]; then here+=(-v "$GLP_FILE:/glp/control.gguf:ro"); fi
+if [[ -n "${GLP_CAPTURE_DIR:-}" ]]; then here+=(-v "$GLP_CAPTURE_DIR:/glp_capture"); fi
 if [[ "$API_KEY" == 1 ]]; then here+=(-v "$API_KEY_FILE:$API_KEY_IN_CONTAINER:ro"); fi
 ATTIC_ENV_R0=()
 if (( ATTIC_ACTIVE[0] == 1 )); then

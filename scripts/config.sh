@@ -228,6 +228,10 @@ VISION_ADDR="${VISION_ADDR:-}"
 VISION_MAX_IMAGES="${VISION_MAX_IMAGES:-50}"
 VISION_MAX_ROWS="${VISION_MAX_ROWS:-40000}"
 VISION_CONTAINER="${VISION_CONTAINER:-dsv41-vision}"
+# GLP steering sidecar (IP-567 patches 0076/0078/0080): a spec_version 3 GGUF read on both ranks.
+GLP_FILE="${GLP_FILE:-}"
+GLP_ALPHA="${GLP_ALPHA:-}"
+GLP_CAPTURE_DIR="${GLP_CAPTURE_DIR:-}"
 VISION_MALLOC_TUNING="${VISION_MALLOC_TUNING:-1}"
 # Engine host/device memory reclaim defaults (zero speed/quality loss; all overridable):
 #   ENGINE_MALLOC_TUNING=1 : glibc MALLOC_* on engine containers so ~1.4 GiB boot scratch returns to Linux
@@ -518,6 +522,9 @@ dsv41_engine_env() {
     "TF_DSV41_VISION_MAX_IMAGES=$VISION_MAX_IMAGES"
     "TF_DSV41_VISION_MAX_ROWS=$VISION_MAX_ROWS"
   )
+  [[ -z "${GLP_FILE:-}" ]] || _out+=("TF_DSV41_GLP=/glp/control.gguf")
+  [[ -z "${GLP_ALPHA:-}" ]] || _out+=("TF_DSV41_GLP_ALPHA=$GLP_ALPHA")
+  [[ -z "${GLP_CAPTURE_DIR:-}" ]] || _out+=("TF_DSV41_GLP_CAPTURE_DIR=/glp_capture")
   [[ -z "$EXPERT_TOPP" ]] || _out+=("TF_DSV41_EXPERT_TOPP=$EXPERT_TOPP")
   [[ -z "$DRAFT_TEMP_SCALE" ]] || _out+=("TF_DSV41_DRAFT_TEMP_SCALE=$DRAFT_TEMP_SCALE")
   [[ -z "$PREFILL_ROWS" ]] || _out+=("TF_DSV41_PREFILL_ROWS=$PREFILL_ROWS")
@@ -662,6 +669,7 @@ prepared_state() {
      "kv_split=$KV_SPLIT"
      "parallel=$PARALLEL"
      "drafts=$DRAFTS"
+     "glp=${GLP_FILE:+1}"
      "w=$(worker_host 1)")
   # Segment size changes AOT ring variants. Keep the stock marker byte-for-byte.
   if [[ "$PF_4K" == 1 ]]; then

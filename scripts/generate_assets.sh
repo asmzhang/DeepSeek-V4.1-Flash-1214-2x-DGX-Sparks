@@ -79,10 +79,13 @@ dsv41_engine_env AOT_ENV
 ENV_FLAGS=()
 for kv in "${AOT_ENV[@]}"; do ENV_FLAGS+=(-e "$kv"); done
 
+AOT_GLP_VOL=()
+[[ -z "${GLP_FILE:-}" ]] || AOT_GLP_VOL=(-v "$GLP_FILE:/glp/control.gguf:ro")
+
 for r in 0 1; do
   log "Enumerating Triton AOT needs for rank $r (CONTEXT=$CONTEXT, POOL_TOKENS=$POOL_TOKENS, SLOTS=$PARALLEL, DRAFTS=$DRAFTS)"
   docker run --rm --network none --user "$(id -u):$(id -g)" \
-    "${ENV_FLAGS[@]}" -e "TF_TP_RANK=$r" \
+    "${ENV_FLAGS[@]}" "${AOT_GLP_VOL[@]}" -e "TF_TP_RANK=$r" \
     -v "$ASSETS_DIR:/assets" \
     "$IMAGE" tf-dsv41-assets aot-needs /assets/sigs.json "/assets/needs-r${r}.json"
 
