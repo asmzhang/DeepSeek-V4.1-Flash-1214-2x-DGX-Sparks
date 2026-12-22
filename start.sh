@@ -274,6 +274,8 @@ SERVE=(tensorfold-dsv41 serve /model --host "$HOST" --port "$PORT" --name "$SERV
 [[ "${THINKING_BUDGET_MEDIUM:-0}" == 0 ]] || SERVE+=(--thinking-budget-medium "$THINKING_BUDGET_MEDIUM")
 [[ "$LOOP_GUARD" != 1 ]] || SERVE+=(--loop-guard)
 [[ "$API_KEY" != 1 ]] || SERVE+=(--api-key-file "$API_KEY_IN_CONTAINER")
+# 2026-12-22: opt-in TensorFold native dashboard (/dashboard + /stats) when DASHBOARD=1 in local.sh
+[[ "${DASHBOARD:-0}" != 1 ]] || SERVE+=(--dashboard)
 SERVE+=("$@")
 
 B=$'\033[1m'; M=$'\033[1;35m'; G=$'\033[1;32m'; D=$'\033[2m'; R=$'\033[0m'
